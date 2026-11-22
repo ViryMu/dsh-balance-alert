@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Balance watch",
+    "description": "Shows the DeepSeek account balance and bonus credit above the composer and refreshes after each turn, with a rice-jar warning below ¥2 and an empty-bowl warning below ¥0.10.",
+    "detail": "docs/DETAIL.md"
+  }
+}

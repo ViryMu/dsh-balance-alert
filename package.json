@@ -1,0 +1,53 @@
+{
+  "name": "dsh-balance-alert",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Shows the DeepSeek account balance and bonus credit above the composer, with two-level low-balance warnings.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "balance",
+    "budget",
+    "alert"
+  ],
+  "author": "ViryMu",
+  "license": "MIT",
+  "homepage": "https://github.com/ViryMu/dsh-balance-alert#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ViryMu/dsh-balance-alert.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ViryMu/dsh-balance-alert/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "assets/jar-warn.webp",
+    "assets/bowl-warn.webp",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Keep the JavaScript, JSON, YAML and Markdown byte-identical on every platform.
+* text=auto eol=lf
+
+# Binary art must never be normalised.
+*.webp binary
+*.jpg binary
+*.png binary

@@ -1,0 +1,9 @@
+- insert:
+    - id: balance-watch
+      name: dsh-balance-alert
+      config:
+        warnCny: 2
+        alertCny: 0.1
+        pollIntervalSeconds: 60
+        criticalRemindMinutes: 30
+        hideZeroBonus: false

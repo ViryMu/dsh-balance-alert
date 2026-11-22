@@ -1,0 +1,18 @@
+# Dependencies (a linked checkout carries none, but keep the guard)
+node_modules/
+
+# Build and packaging output
+*.tgz
+dist/
+lib/
+
+# Editor and OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Scratch files that are not part of the plugin
+.scratch/
+*.log
