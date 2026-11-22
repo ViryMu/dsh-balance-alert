@@ -24,11 +24,9 @@
       "versions": [
         {
           "version": "1.0.0",
-          "publishTimestamp": 1795352611,
+          "publishTimestamp": 1795358141,
           "source": {
-            "type": "git",
-            "url": "https://github.com/ViryMu/dsh-balance-alert",
-            "commit": "ccd13c35d32f3292305fd43d8723142368e32c43"
+            "type": "npm"
           }
         }
       ]

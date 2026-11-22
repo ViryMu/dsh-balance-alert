@@ -52,7 +52,7 @@ const now = Math.floor(Date.now() / 1000)
 if (dryRun) {
   console.log('[dry-run] 版本:', pkg.version, '->', version)
   console.log('[dry-run] 将提交:', git('status', '--porcelain').split('\n').filter(Boolean).length, '个变更')
-  console.log('[dry-run] 索引将新增版本', version, '指向代码提交（本次 release 提交）')
+  console.log('[dry-run] 索引将新增版本', version, '指向 npm 上的同名版本（发布前需先 npm publish）')
   console.log('[dry-run] 索引现有版本:', entry.versions.map((item) => item.version).join(', '))
   process.exit(0)
 }
@@ -64,15 +64,15 @@ git('add', '-A')
 git('commit', '-q', '-m', `release: v${version}`)
 const codeCommit = git('rev-parse', 'HEAD')
 
-// 2. 索引指向刚才那个提交，再单独提交索引。
+// 2. 索引指向 npm 上的同名版本，再单独提交索引。
+//    为什么用 npm 源：git 源要求每个使用者都能访问 GitHub，国内网络经常过不去；
+//    npm 源走使用者配置的 registry，和装其他依赖是同一条路。
 entry.icon = 'data:image/svg+xml;base64,' + icon
 entry.versions.unshift({
   version,
   publishTimestamp: now,
   source: {
-    type: 'git',
-    url: 'https://github.com/ViryMu/dsh-balance-alert',
-    commit: codeCommit,
+    type: 'npm',
   },
 })
 writeJson('market/index.json', index)
@@ -80,12 +80,15 @@ git('add', 'market/index.json')
 git('commit', '-q', '-m', `chore: 发布 v${version} 到插件市场`)
 git('tag', `v${version}`)
 
-console.log(`已发布 v${version}`)
+console.log(`已提交 v${version}`)
 console.log(`  代码提交  ${codeCommit.slice(0, 7)}`)
 console.log(`  索引提交  ${git('rev-parse', '--short', 'HEAD')}`)
 console.log('')
-console.log('推送到 GitHub:')
-console.log('  git push --follow-tags')
+console.log('接下来的顺序很重要：')
+console.log('  1) npm publish                     # 需要 2FA（浏览器授权）')
+console.log(`  2) npm view ${pkg.name}@${version} version   # 确认已上线，应输出 ${version}`)
+console.log('  3) git push --follow-tags')
 console.log('')
+console.log('新包名第一次发布会先出现 0.0.0-stage 占位版本，属正常现象。')
 console.log('然后在 DSH 的「插件 → 发现」里刷新，卡片会显示「有新版本」，点更新即可。')
 console.log('注意：jsDelivr 对 @main 有缓存，索引更新可能需要等一会儿才可见。')
