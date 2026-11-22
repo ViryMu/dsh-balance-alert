@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "title": {
+    "en": "ViryMu plugins",
+    "zh": "ViryMu 插件"
+  },
+  "plugins": [
+    {
+      "name": "dsh-balance-alert",
+      "title": {
+        "en": "Balance alert",
+        "zh": "余额预警"
+      },
+      "description": {
+        "en": "Shows the DeepSeek account balance and bonus credit above the composer, and warns at ¥2 and ¥0.10.",
+        "zh": "在输入框上方常驻显示 DeepSeek 账号余额与赠金，并在 ¥2 与 ¥0.10 两条线给出分级预警。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzNiIgaGVpZ2h0PSIzNiIgdmlld0JveD0iMCAwIDM2IDM2IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkJhbGFuY2UgYm93bCI+CiAgPGNpcmNsZSBjeD0iMTgiIGN5PSIxMCIgcj0iNS42IiBmaWxsPSIjQThDOEYwIi8+CiAgPGNpcmNsZSBjeD0iMTgiIGN5PSIxMCIgcj0iMi42IiBmaWxsPSIjRkZGOEYwIi8+CiAgPHBhdGggZD0iTTYuNSAxOC4yaDIzYzAgNi42LTUuMTUgMTAuOS0xMS41IDEwLjlTNi41IDI0LjggNi41IDE4LjJaIiBmaWxsPSIjM0Q0QzhDIi8+CiAgPGVsbGlwc2UgY3g9IjE4IiBjeT0iMTguMiIgcng9IjExLjUiIHJ5PSIyLjciIGZpbGw9IiNGRkY4RjAiLz4KICA8ZWxsaXBzZSBjeD0iMTgiIGN5PSIxOC4yIiByeD0iOS4xIiByeT0iMS45IiBmaWxsPSIjNUI2RkI4Ii8+Cjwvc3ZnPgo=",
+      "author": "ViryMu",
+      "homepage": "https://github.com/ViryMu/dsh-balance-alert#readme",
+      "repository": {
+        "url": "https://github.com/ViryMu/dsh-balance-alert"
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1795352611,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/ViryMu/dsh-balance-alert",
+            "commit": "ccd13c35d32f3292305fd43d8723142368e32c43"
+          }
+        }
+      ]
+    }
+  ]
+}
