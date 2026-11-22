@@ -138,19 +138,37 @@ ctx.remote.account.getBalance(clientMetadata)
 ## 开发
 
 ```
-index.js          Host 半：校验配置并注入页面
-client.js         客户端半：轮询、判定、胶囊、预警弹窗（含内嵌插画）
-assets/           插画源文件（构建时注入 client.js）
-locale/           插件卡片与详情页的标题/描述
-docs/DETAIL.md    插件详情页文档
-test/             decide() 等纯逻辑单测
+index.js             Host 半：校验配置并注入页面
+client.js            客户端半：轮询、判定、胶囊、预警弹窗（含内嵌插画）
+assets/              运行用的插画（透明 WebP，会被注入 client.js）
+art-source/          插画原图，仅仓库保留，不进 npm 包
+market/index.json    插件市场索引，指向具体 commit
+scripts/             发版与插画注入脚本
+locale/              插件卡片与详情页的标题/描述
+docs/DETAIL.md       插件详情页文档
+test/                decide() 等纯逻辑单测
 ```
 
 ```sh
-node --test test/decide.test.mjs    # 纯逻辑测试
+node --test test/decide.test.mjs      # 纯逻辑测试
 ```
 
-修改插画后需要重新注入：替换 `assets/jar-warn.webp` / `assets/bowl-warn.webp`，再运行注入脚本把 base64 写回 `client.js`。
+**换插画**：替换 `assets/jar-warn.webp` 或 `assets/bowl-warn.webp`，然后
+
+```sh
+node scripts/inject-art.mjs           # 把 base64 写回 client.js
+```
+
+**发版**：
+
+```sh
+node scripts/release.mjs 1.1.0        # 加 --dry-run 只看计划
+git push --follow-tags
+```
+
+这个脚本会做三件事：把版本号写进 `package.json` 并提交（这次提交带着代码）、把市场索引新增一条指向该提交、打上 `v1.1.0` 标签。推送后在 DSH 的「插件 → 发现」里刷新即可看到「有新版本」。
+
+之所以拆成两次提交：索引必须指向**装着代码的那个 commit**，而不是它自己所在的 commit。
 
 ## 许可证
 
