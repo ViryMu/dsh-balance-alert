@@ -32,14 +32,15 @@ const sandbox = {
 runInContext(source, createContext(sandbox))
 
 const reactStub = {
-  createElement: () => null,
+  createElement: (type, props, ...children) => ({ type, props: props === null || props === undefined ? {} : props, children }),
   useEffect: () => undefined,
   useRef: (value) => ({ current: value }),
-  useState: (value) => [value, () => undefined],
+  useState: (value) => [typeof value === 'function' ? value() : value, () => undefined],
+  useMemo: (compute) => compute(),
 }
 
 const module = entry.factory((id) => (id === 'react' ? reactStub : undefined))
-const { formatMoney, tierOf, normalize, evaluateAlert } = module.__test
+const { formatMoney, tierOf, normalize, evaluateAlert, sanitizeThresholds, mergeThresholds } = module.__test
 
 const CONFIG = { warnCny: 2, alertCny: 0.1, criticalRemindMinutes: 30 }
 
@@ -119,4 +120,64 @@ test('a failed read never opens a panel', () => {
   const memory = { armed: true, shownTier: null, shownAt: 0, snoozed: false }
   assert.equal(evaluateAlert(normalize({ status: 'failed' }, CONFIG), memory, CONFIG, 0), null)
   assert.equal(memory.armed, true)
+})
+
+test('sanitizeThresholds accepts typed numbers and rejects an inverted pair', () => {
+  const ok = sanitizeThresholds({ warnCny: '5', alertCny: '1' })
+  assert.equal(ok.ok, true)
+  assert.equal(ok.value.warnCny, 5)
+  assert.equal(ok.value.alertCny, 1)
+
+  const inverted = sanitizeThresholds({ warnCny: 1, alertCny: 1 })
+  assert.equal(inverted.ok, false)
+  assert.equal(inverted.error, 'order')
+
+  assert.equal(sanitizeThresholds({ warnCny: 'abc', alertCny: 1 }).error, 'number')
+  assert.equal(sanitizeThresholds({ warnCny: -1, alertCny: 0 }).error, 'number')
+  assert.equal(sanitizeThresholds(null).error, 'number')
+})
+
+test('a saved override re-bands the reading, and null restores the shipped lines', () => {
+  const override = sanitizeThresholds({ warnCny: 10, alertCny: 5 }).value
+  const merged = mergeThresholds(CONFIG, override)
+
+  const ready = { status: 'ready', value: [{ currency: 'CNY', balance: '7.00' }], bonusWallets: [] }
+  assert.equal(normalize(ready, merged).tier, 'warn')
+  assert.equal(normalize(ready, CONFIG).tier, 'safe')
+  assert.equal(normalize(ready, mergeThresholds(CONFIG, null)).tier, 'safe')
+
+  const low = { status: 'ready', value: [{ currency: 'CNY', balance: '3.00' }], bonusWallets: [] }
+  assert.equal(normalize(low, merged).tier, 'critical')
+})
+
+test('the settings panel renders both threshold inputs seeded from the config', () => {
+  const { SettingsPanel } = module.__test
+  const tree = SettingsPanel({
+    config: CONFIG,
+    settings: null,
+    onSave() {},
+    onReset() {},
+    onClose() {},
+    t: null,
+  })
+
+  const nodes = []
+  const walk = (node) => {
+    if (node === null || typeof node !== 'object') return
+    nodes.push(node)
+    for (const child of node.children || []) walk(child)
+  }
+  walk(tree)
+
+  const inputs = nodes.filter((node) => node.type === 'input')
+  assert.equal(inputs.length, 2)
+  assert.equal(inputs[0].props.type, 'number')
+  assert.equal(inputs[0].props.value, '2')
+  assert.equal(inputs[1].props.value, '0.1')
+
+  const buttons = nodes.filter((node) => node.type === 'button')
+  const labels = buttons.map((node) => (node.children || []).join(''))
+  assert.ok(labels.includes('保存'))
+  assert.ok(labels.includes('恢复默认'))
+  assert.ok(labels.includes('取消'))
 })

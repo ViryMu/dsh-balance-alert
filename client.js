@@ -31,7 +31,23 @@ window.__ModuleLoader__.load({
       updated: 'Updated',
       refresh: 'Refresh',
       topUp: 'Top up',
-      preview: 'Preview alarm',
+      preview: 'Preview',
+      settings: 'Settings',
+      settingsTitle: 'Balance alert settings',
+      settingsSubtitle: 'Leave these untouched to keep the thresholds shipped with the plugin.',
+      settingsModules: 'Alert thresholds',
+      warnLabel: 'First warning (rice jar)',
+      warnHint: 'Shows "the rice jar is almost empty" once the balance drops below this.',
+      alertLabel: 'Critical warning (empty bowl)',
+      alertHint: 'Shows "not a single grain left" once the balance drops below this.',
+      unit: 'CNY',
+      defaultTag: 'default',
+      restoreDefault: 'Restore defaults',
+      save: 'Save',
+      cancel: 'Cancel',
+      saved: 'Saved, applies immediately.',
+      errNumber: 'Enter a valid number.',
+      errOrder: 'The critical line must stay below the first warning.',
       aria: 'DeepSeek account balance',
       warnTitle: 'The rice jar is running low',
       warnLine: 'Master, the rice jar is almost empty…',
@@ -54,9 +70,25 @@ window.__ModuleLoader__.load({
       signedOut: '未登录',
       failed: '读取失败',
       updated: '更新于',
-      refresh: '立即刷新',
-      topUp: '去充值',
-      preview: '预览预警',
+      refresh: '刷新',
+      topUp: '充值',
+      preview: '预览',
+      settings: '设置',
+      settingsTitle: '余额预警设置',
+      settingsSubtitle: '不设置时使用插件自带的默认阈值，改动立即生效。',
+      settingsModules: '预警阈值',
+      warnLabel: '初级预警（米缸）',
+      warnHint: '余额低于这个值时提示「米缸快没米了」。',
+      alertLabel: '严重预警（空碗）',
+      alertHint: '余额低于这个值时提示「一粒米都不剩了」。',
+      unit: '元',
+      defaultTag: '默认',
+      restoreDefault: '恢复默认',
+      save: '保存',
+      cancel: '取消',
+      saved: '已保存，立即生效',
+      errNumber: '请填写有效的数字',
+      errOrder: '严重预警必须低于初级预警',
       aria: 'DeepSeek 账号余额',
       warnTitle: '米缸快见底了',
       warnLine: '主人，米缸快没米了…',
@@ -96,6 +128,72 @@ window.__ModuleLoader__.load({
         pollIntervalSeconds: Math.max(15, Math.round(numberOr(input.pollIntervalSeconds, FALLBACK_CONFIG.pollIntervalSeconds))),
         criticalRemindMinutes: Math.max(0, Math.round(numberOr(input.criticalRemindMinutes, FALLBACK_CONFIG.criticalRemindMinutes))),
         hideZeroBonus: input.hideZeroBonus === true,
+      }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* user-overridable thresholds                                         */
+    /* ------------------------------------------------------------------ */
+
+    /** Where a user's own thresholds live. Absent means "use the shipped config". */
+    const THRESHOLDS_KEY = 'dsh-balance-watch:thresholds'
+
+    /**
+     * Merge a user override over the shipped config.
+     * @param config - validated Host config.
+     * @param override - `{ warnCny, alertCny }` or null.
+     * @returns a config whose two thresholds may come from the override.
+     */
+    function mergeThresholds(config, override) {
+      if (override === null || override === undefined) return config
+      return { ...config, warnCny: override.warnCny, alertCny: override.alertCny }
+    }
+
+    /**
+     * Validate two operator-entered thresholds.
+     *
+     * Rules: both finite and non-negative, and the critical line strictly below
+     * the warning line — otherwise one tier shadows the other. A zero critical
+     * line simply means "only the first warning ever fires".
+     *
+     * @param input - `{ warnCny, alertCny }` as typed.
+     * @returns `{ ok: true, value }` or `{ ok: false, error }`, error being
+     *   `number` or `order` so the caller can pick the message.
+     */
+    function sanitizeThresholds(input) {
+      const warnCny = Number(input === null || input === undefined ? NaN : input.warnCny)
+      const alertCny = Number(input === null || input === undefined ? NaN : input.alertCny)
+      if (!Number.isFinite(warnCny) || !Number.isFinite(alertCny)) return { ok: false, error: 'number' }
+      if (warnCny < 0 || alertCny < 0 || warnCny > 1e7 || alertCny > 1e7) return { ok: false, error: 'number' }
+      if (alertCny >= warnCny) return { ok: false, error: 'order' }
+      return { ok: true, value: { warnCny, alertCny } }
+    }
+
+    /** The stored override, or null when absent, unreadable, or invalid. */
+    function readStoredThresholds() {
+      try {
+        const raw = localStorage.getItem(THRESHOLDS_KEY)
+        if (raw === null) return null
+        const result = sanitizeThresholds(JSON.parse(raw))
+        return result.ok ? result.value : null
+      } catch {
+        return null
+      }
+    }
+
+    function writeStoredThresholds(value) {
+      try {
+        localStorage.setItem(THRESHOLDS_KEY, JSON.stringify(value))
+      } catch {
+        /* storage may be unavailable; the in-memory store still applies */
+      }
+    }
+
+    function clearStoredThresholds() {
+      try {
+        localStorage.removeItem(THRESHOLDS_KEY)
+      } catch {
+        /* ignore */
       }
     }
 
@@ -323,7 +421,7 @@ window.__ModuleLoader__.load({
 .bw-pill[data-phase="signed-out"] .bw-num,.bw-pill[data-phase="failed"] .bw-num,
 .bw-pill[data-phase="loading"] .bw-num{color:var(--dsw-alias-label-tertiary);font-weight:500;}
 .bw-tip{position:absolute;right:0;bottom:calc(100% + 6px);z-index:30;display:none;box-sizing:border-box;
-  min-width:240px;padding:10px 10px 8px;border:0.5px solid var(--dsw-alias-border-l1);
+  min-width:300px;padding:10px 10px 8px;border:0.5px solid var(--dsw-alias-border-l1);
   border-radius:var(--dsw-radius-lg);background:var(--dsw-specific-menu);
   box-shadow:var(--dsw-elevation-soft);color:var(--dsw-alias-label-primary);
   font-size:12px;line-height:18px;text-align:left;cursor:default;}
@@ -400,6 +498,63 @@ window.__ModuleLoader__.load({
   .bw-tear-a,.bw-tear-b{opacity:.9;}
   .bw-art-img{animation:none;}
 }
+.bw-settings-panel{position:relative;box-sizing:border-box;display:flex;flex-direction:column;
+  width:min(760px,100%);height:min(560px,calc(100vh - 72px));border:0.5px solid var(--dsw-alias-border-l1);
+  border-radius:var(--dsw-radius-panel);background:var(--dsw-specific-menu);box-shadow:var(--dsw-elevation-soft);
+  color:var(--dsw-alias-label-primary);text-align:left;outline:none;overflow:hidden;animation:bw-rise 180ms ease-out;}
+.bw-settings-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  padding:16px 18px 12px;border-bottom:0.5px solid var(--dsw-alias-border-l1);}
+.bw-settings-title{font-size:15px;font-weight:600;line-height:20px;}
+.bw-settings-sub{margin-top:3px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);}
+.bw-settings-close{flex:none;display:grid;place-items:center;width:26px;height:26px;padding:0;border:none;
+  border-radius:999px;background:transparent;color:var(--dsw-alias-label-tertiary);font-family:inherit;
+  font-size:14px;line-height:1;cursor:pointer;}
+.bw-settings-close:hover{background:var(--dsw-alias-interactive-bg-hover);}
+.bw-settings-body{flex:1;display:grid;grid-template-columns:190px minmax(0,1fr);min-height:0;}
+.bw-settings-nav{overflow:auto;padding:8px;border-right:0.5px solid var(--dsw-alias-border-l1);}
+.bw-navitem{display:block;width:100%;box-sizing:border-box;padding:8px 10px;border:none;
+  border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-primary-dimmed);
+  font-family:inherit;font-size:12.5px;line-height:18px;text-align:left;cursor:pointer;}
+.bw-navitem:hover{background:var(--dsw-alias-interactive-bg-hover);}
+.bw-navitem[data-active="true"]{background:var(--dsw-alias-interactive-bg-hover);
+  color:var(--dsw-alias-label-primary);font-weight:600;}
+.bw-settings-content{overflow:auto;padding:16px 18px;min-height:0;}
+.bw-field + .bw-field{margin-top:18px;}
+.bw-field-head{display:flex;align-items:baseline;gap:6px;}
+.bw-field-label{font-size:12.5px;font-weight:600;}
+.bw-field-hint{margin-top:4px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);}
+.bw-field-input{display:flex;align-items:center;gap:6px;margin-top:8px;}
+.bw-input{width:120px;box-sizing:border-box;height:30px;padding:0 8px;
+  border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-sm);
+  background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);
+  font-family:inherit;font-size:12.5px;font-variant-numeric:tabular-nums;outline:none;}
+.bw-input[aria-invalid="true"]{border-color:var(--dsw-alias-state-error-primary);}
+.bw-unit{font-size:11px;color:var(--dsw-alias-label-tertiary);}
+.bw-tag{padding:0 5px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover);
+  color:var(--dsw-alias-label-tertiary);font-size:10px;line-height:16px;}
+.bw-form-error{margin-top:12px;font-size:11px;line-height:16px;color:var(--dsw-alias-state-error-primary);}
+.bw-form-ok{margin-top:12px;font-size:11px;line-height:16px;color:var(--dsw-alias-state-success-primary);}
+.bw-settings-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:12px 18px;border-top:0.5px solid var(--dsw-alias-border-l1);}
+.bw-foot-right{display:flex;gap:8px;}
+.bw-btn-ghost{height:28px;padding:0 10px;border:0.5px solid var(--dsw-alias-border-l1);
+  border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-primary-dimmed);
+  font-family:inherit;font-size:12px;line-height:1;cursor:pointer;}
+.bw-btn-ghost:hover{background:var(--dsw-alias-interactive-bg-hover);}
+.bw-btn-primary{height:28px;padding:0 12px;border:none;border-radius:var(--dsw-radius-sm);
+  background:var(--dsw-alias-state-business-primary);color:#FFFFFF;font-family:inherit;
+  font-size:12px;line-height:1;cursor:pointer;}
+.bw-btn-primary:hover{filter:brightness(1.06);}
+.bw-settings-close:focus-visible,.bw-navitem:focus-visible,.bw-input:focus-visible,
+.bw-btn-ghost:focus-visible,.bw-btn-primary:focus-visible{
+  outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset:2px;}
+@media (max-width:640px){
+  .bw-settings-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);}
+  .bw-settings-nav{display:flex;gap:6px;border-right:none;
+    border-bottom:0.5px solid var(--dsw-alias-border-l1);}
+  .bw-navitem{width:auto;}
+}
 `
 
     /* ------------------------------------------------------------------ */
@@ -416,7 +571,7 @@ window.__ModuleLoader__.load({
     }
 
     function BalancePill(props) {
-      const { useBalance, refresh, openTopUp, hideZeroBonus } = props
+      const { useBalance, refresh, openTopUp, openSettings, hideZeroBonus } = props
       const usePreview = props.usePreview
       const setPreview = props.setPreview
       const t = typeof props.t === 'function' ? props.t : null
@@ -501,12 +656,20 @@ window.__ModuleLoader__.load({
             type: 'button',
             className: 'bw-btn',
             onClick: (event) => { event.stopPropagation(); void refresh() },
-          }, text('refresh', '立即刷新')),
+          }, text('refresh', '刷新')),
           h('button', {
             type: 'button',
             className: 'bw-btn',
             onClick: (event) => { event.stopPropagation(); openTopUp() },
-          }, text('topUp', '去充值')),
+          }, text('topUp', '充值')),
+          h('button', {
+            type: 'button',
+            className: 'bw-btn',
+            onClick: (event) => {
+              event.stopPropagation()
+              if (typeof openSettings === 'function') openSettings()
+            },
+          }, text('settings', '设置')),
           h('button', {
             type: 'button',
             className: 'bw-btn',
@@ -516,7 +679,7 @@ window.__ModuleLoader__.load({
               // label never changes and the cycle cannot stall on one tier.
               if (typeof setPreview === 'function') setPreview(previewTier === 'warn' ? 'critical' : 'warn')
             },
-          }, text('preview', '预览预警')))))
+          }, text('preview', '预览')))))
 
       return h('div', { className: 'bw-dock' },
         h('style', null, CSS),
@@ -832,13 +995,180 @@ window.__ModuleLoader__.load({
           h('span', null, texts.snooze))))
     }
 
+    /**
+     * The settings surface: a left rail of modules plus a scrollable pane, laid
+     * out like the host's own settings page. Only the thresholds module exists
+     * today, but the rail is a list so a second module is one more row.
+     */
+    function SettingsPanel(props) {
+      const { config, settings, onSave, onReset, onClose } = props
+      const t = typeof props.t === 'function' ? props.t : null
+      const text = (key, fallback) => translate(t, key, fallback)
+      const panel = React.useRef(null)
+      const restore = React.useRef(null)
+      const defaults = { warnCny: config.warnCny, alertCny: config.alertCny }
+      const initial = settings === null || settings === undefined ? defaults : settings
+      const [warn, setWarn] = React.useState(String(initial.warnCny))
+      const [alert, setAlert] = React.useState(String(initial.alertCny))
+      const [error, setError] = React.useState(null)
+      const [saved, setSaved] = React.useState(false)
+
+      React.useEffect(() => {
+        restore.current = typeof document === 'undefined' ? null : document.activeElement
+        const node = panel.current
+        if (node !== null && typeof node.focus === 'function') node.focus()
+        return () => {
+          const previous = restore.current
+          if (previous !== null && typeof previous.focus === 'function') {
+            try {
+              previous.focus()
+            } catch {
+              /* the original control may be gone */
+            }
+          }
+        }
+      }, [])
+
+      React.useEffect(() => {
+        const onKey = (event) => {
+          if (event.key !== 'Escape') return
+          event.preventDefault()
+          onClose()
+        }
+        document.addEventListener('keydown', onKey)
+        return () => { document.removeEventListener('keydown', onKey) }
+      }, [onClose])
+
+      const trap = (event) => {
+        if (event.key !== 'Tab') return
+        const node = panel.current
+        if (node === null) return
+        const items = node.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])')
+        if (items.length === 0) return
+        const first = items[0]
+        const last = items[items.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
+
+      const submit = () => {
+        const result = sanitizeThresholds({ warnCny: warn, alertCny: alert })
+        if (!result.ok) {
+          setError(result.error)
+          setSaved(false)
+          return
+        }
+        setError(null)
+        onSave(result.value)
+        setSaved(true)
+      }
+
+      const reset = () => {
+        onReset()
+        setWarn(String(defaults.warnCny))
+        setAlert(String(defaults.alertCny))
+        setError(null)
+        setSaved(true)
+      }
+
+      const orderError = error === 'order'
+      const numberError = error === 'number'
+
+      const field = (key, labelText, hintText, value, setValue, invalid) => h('div', { className: 'bw-field' },
+        h('div', { className: 'bw-field-head' },
+          h('span', { className: 'bw-field-label' }, labelText),
+          h('span', { className: 'bw-tag' }, text('defaultTag', '默认') + ' ¥' + defaults[key])),
+        h('div', { className: 'bw-field-hint' }, hintText),
+        h('div', { className: 'bw-field-input' },
+          h('input', {
+            className: 'bw-input',
+            type: 'number',
+            inputMode: 'decimal',
+            step: '0.01',
+            min: '0',
+            value,
+            'aria-label': labelText,
+            'aria-invalid': invalid ? 'true' : 'false',
+            onChange: (event) => {
+              setValue(event.target.value)
+              setSaved(false)
+              setError(null)
+            },
+            onKeyDown: (event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                submit()
+              }
+            },
+          }),
+          h('span', { className: 'bw-unit' }, text('unit', '元'))))
+
+      return h('div', { className: 'bw-alert', onClick: onClose },
+        h('div', {
+          className: 'bw-settings-panel',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-label': text('settingsTitle', '余额预警设置'),
+          tabIndex: -1,
+          ref: panel,
+          onClick: (event) => { event.stopPropagation() },
+          onKeyDown: trap,
+        },
+        h('style', null, CSS),
+        h('div', { className: 'bw-settings-head' },
+          h('div', null,
+            h('div', { className: 'bw-settings-title' }, text('settingsTitle', '余额预警设置')),
+            h('div', { className: 'bw-settings-sub' }, text('settingsSubtitle', '不设置时使用插件自带的默认阈值，改动立即生效。'))),
+          h('button', {
+            type: 'button',
+            className: 'bw-settings-close',
+            onClick: onClose,
+            'aria-label': text('close', '关闭'),
+          }, '✕')),
+        h('div', { className: 'bw-settings-body' },
+          h('nav', { className: 'bw-settings-nav', 'aria-label': text('settingsTitle', '余额预警设置') },
+            h('button', {
+              type: 'button',
+              className: 'bw-navitem',
+              'data-active': 'true',
+              'aria-current': 'true',
+            }, text('settingsModules', '预警阈值'))),
+          h('div', { className: 'bw-settings-content' },
+            field('warnCny',
+              text('warnLabel', '初级预警（米缸）'),
+              text('warnHint', '余额低于这个值时提示「米缸快没米了」。'),
+              warn, setWarn, numberError || orderError),
+            field('alertCny',
+              text('alertLabel', '严重预警（空碗）'),
+              text('alertHint', '余额低于这个值时提示「一粒米都不剩了」。'),
+              alert, setAlert, numberError || orderError),
+            orderError ? h('div', { className: 'bw-form-error' }, text('errOrder', '严重预警必须低于初级预警')) : null,
+            numberError ? h('div', { className: 'bw-form-error' }, text('errNumber', '请填写有效的数字')) : null,
+            saved && error === null ? h('div', { className: 'bw-form-ok' }, text('saved', '已保存，立即生效')) : null)),
+        h('div', { className: 'bw-settings-foot' },
+          h('button', { type: 'button', className: 'bw-btn-ghost', onClick: reset }, text('restoreDefault', '恢复默认')),
+          h('div', { className: 'bw-foot-right' },
+            h('button', { type: 'button', className: 'bw-btn-ghost', onClick: onClose }, text('cancel', '取消')),
+            h('button', { type: 'button', className: 'bw-btn-primary', onClick: submit }, text('save', '保存'))))))
+    }
+
     function AlertHost(props) {
       const { useBalance, openTopUp, config } = props
       const t = typeof props.t === 'function' ? props.t : null
       const state = useBalance((value) => value)
       const requested = typeof props.usePreview === 'function' ? props.usePreview((value) => value) : null
+      const settings = typeof props.useSettings === 'function' ? props.useSettings((value) => value) : null
+      const settingsOpen = typeof props.useSettingsOpen === 'function' ? props.useSettingsOpen((value) => value) : false
       const [tier, setTier] = React.useState(null)
       const memory = React.useRef({ armed: true, shownTier: null, shownAt: 0, snoozed: false })
+      // Thresholds a user edited in the settings panel win over the shipped
+      // config; the identity is memoized so the alert effect does not refire.
+      const live = React.useMemo(() => mergeThresholds(config, settings), [config, settings])
 
       // The chip's "看预警" button asks for one panel explicitly; this is how a
       // user checks what the alarm looks like before it ever fires.
@@ -850,13 +1180,24 @@ window.__ModuleLoader__.load({
       React.useEffect(() => {
         const memoryRef = memory.current
         if (memoryRef.snoozed) return
-        const next = evaluateAlert(state, memoryRef, config, Date.now())
+        const next = evaluateAlert(state, memoryRef, live, Date.now())
         if (next === null) return
         const shared = readSharedAlert()
         if (shared !== null && shared.tier === next && Date.now() - shared.at < 30000) return
         writeSharedAlert(next, Date.now())
         setTier((current) => (current === 'critical' ? current : next))
-      }, [state, config])
+      }, [state, live])
+
+      if (settingsOpen) {
+        return h(SettingsPanel, {
+          config,
+          settings,
+          onSave: props.onSaveSettings,
+          onReset: props.onResetSettings,
+          onClose: props.onCloseSettings,
+          t,
+        })
+      }
 
       if (tier === null) return null
 
@@ -870,7 +1211,7 @@ window.__ModuleLoader__.load({
           critLine: translate(t, 'critLine', '呜…碗底都刮干净了，我真的没饭吃了'),
           balance: translate(t, 'balance', '余额'),
           bonus: translate(t, 'bonus', '赠金'),
-          topUp: translate(t, 'topUp', '去充值'),
+          topUp: translate(t, 'topUp', '充值'),
           ok: translate(t, 'ok', '我知道了'),
           snooze: translate(t, 'snooze', '本次不再提醒'),
           close: translate(t, 'close', '关闭'),
@@ -898,15 +1239,48 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale', 'remote', 'remote.account'],
       /** Pure helpers exposed for the unit test (unused by the host). */
-      __test: { formatMoney, tierOf, normalize, evaluateAlert, sameState, blankState, JarArt, BowlArt },
+      __test: {
+        formatMoney,
+        tierOf,
+        normalize,
+        evaluateAlert,
+        sameState,
+        blankState,
+        sanitizeThresholds,
+        mergeThresholds,
+        SettingsPanel,
+        JarArt,
+        BowlArt,
+      },
       apply(ctx) {
         const config = readConfig()
         const store = createStore(blankState())
         const previewStore = createStore(null)
+        // The user's own thresholds, or null while the shipped config rules.
+        const settingsStore = createStore(readStoredThresholds())
+        const settingsOpenStore = createStore(false)
         let disposed = false
         let inflight = false
         let failures = 0
         let timer = null
+
+        /** Shipped config with any saved override merged on top. */
+        const effective = () => mergeThresholds(config, settingsStore.getSnapshot())
+
+        /**
+         * Persist one override (or clear it) and re-band the current reading, so
+         * the chip colour and the next alert use the new lines immediately.
+         * @param next - `{ warnCny, alertCny }` or null to restore the defaults.
+         */
+        const applySettings = (next) => {
+          if (next === null) clearStoredThresholds()
+          else writeStoredThresholds(next)
+          settingsStore.set(next)
+          const state = store.getSnapshot()
+          if (state.phase !== 'ready') return
+          const tier = tierOf(state.total, state.currency, effective())
+          if (tier !== state.tier) publish({ ...state, tier })
+        }
 
         const metadata = () => {
           let locale = 'zh'
@@ -956,7 +1330,7 @@ window.__ModuleLoader__.load({
               return
             }
             failures = 0
-            publish(normalize(response.value, config))
+            publish(normalize(response.value, effective()))
           } catch (error) {
             if (disposed) return
             failures += 1
@@ -1069,6 +1443,10 @@ window.__ModuleLoader__.load({
             hooks: { balance: store, preview: previewStore },
             refresh,
             openTopUp,
+            openSettings: () => {
+              previewStore.set(null)
+              settingsOpenStore.set(true)
+            },
             setPreview: (value) => { previewStore.set(value) },
             hideZeroBonus: config.hideZeroBonus,
           }),
@@ -1080,10 +1458,18 @@ window.__ModuleLoader__.load({
           order: 900,
           locale: NS,
           inject: () => ({
-            hooks: { balance: store, preview: previewStore },
+            hooks: {
+              balance: store,
+              preview: previewStore,
+              settings: settingsStore,
+              settingsOpen: settingsOpenStore,
+            },
             openTopUp,
             setPreview: (value) => { previewStore.set(value) },
             config,
+            onSaveSettings: applySettings,
+            onResetSettings: () => applySettings(null),
+            onCloseSettings: () => settingsOpenStore.set(false),
           }),
         }, AlertHost))
       },
