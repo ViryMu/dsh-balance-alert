@@ -78,7 +78,7 @@ entry.versions.unshift({
 writeJson('market/index.json', index)
 git('add', 'market/index.json')
 git('commit', '-q', '-m', `chore: 发布 v${version} 到插件市场`)
-git('tag', `v${version}`)
+git('tag', '-a', `v${version}`, '-m', `release: v${version}`)
 
 console.log(`已提交 v${version}`)
 console.log(`  代码提交  ${codeCommit.slice(0, 7)}`)
