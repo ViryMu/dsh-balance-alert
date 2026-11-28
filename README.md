@@ -7,6 +7,14 @@
   <img src="assets/bowl-warn.webp" width="260" alt="空碗预警">
 </p>
 
+<p align="center">
+  <a href="https://www.npmjs.com/package/dsh-balance-alert"><img alt="npm version" src="https://img.shields.io/npm/v/dsh-balance-alert?color=2563eb"></a>
+  <a href="https://www.npmjs.com/package/dsh-balance-alert"><img alt="npm downloads" src="https://img.shields.io/npm/dm/dsh-balance-alert"></a>
+  <img alt="license" src="https://img.shields.io/npm/l/dsh-balance-alert">
+  <img alt="DSH" src="https://img.shields.io/badge/DSH-0.2.2--rc.5-7c3aed">
+  <a href="https://awesome-dsh-plugin.com/p/ViryMu/dsh-balance-alert/"><img alt="marketplace" src="https://img.shields.io/badge/%E6%8F%92%E4%BB%B6%E5%B8%82%E5%9C%BA-%E4%BD%99%E9%A2%9D%E9%A2%84%E8%AD%A6-b45309"></a>
+</p>
+
 ---
 
 ## 为什么需要它
@@ -37,7 +45,7 @@ DeepSeek 的余额只在「设置 → 账号」里能看到。等你想起去看
 
 **方式一 · 插件市场（推荐）**
 
-在 DSH 侧边栏打开 **插件** → **发现** → 搜索「余额预警」→ 安装。
+在 DSH 侧边栏打开 **插件市场**（或 **插件 → 发现**），搜索「余额预警」→ 安装。已收录进 [awesome-dsh-plugin 目录](https://awesome-dsh-plugin.com/p/ViryMu/dsh-balance-alert/)，目录每天重建一次，刚发布的新版本可能晚几小时出现。
 
 **方式二 · 添加插件**
 
@@ -146,6 +154,19 @@ ctx.remote.account.getBalance(clientMetadata)
 **不会弹窗？**
 只有在**从安全区跨过警戒线**那一刻才弹。已经低于警戒线时不会反复弹；想确认效果用「预览」。
 
+## 更新日志
+
+### 1.1.0 · 2026-11-28
+
+- **新增「设置」**：可以把两条警戒线改成自己的值（默认仍是 ¥2 / ¥0.10）。窗口照 DSH 设置页的布局：左侧模块列表，右侧内容区（内容多时单独滚动）。保存后立即生效，并存在本地。
+- **按钮文案精简**：立即刷新 → 刷新、去充值 → 充值、预览预警 → 预览；新增「设置」，顺序为 `刷新 │ 充值 │ 设置 │ 预览`。
+- 阈值改动会立刻重算胶囊颜色与预警判定；「恢复默认」回到插件配置里的值。
+- 发版脚本改用 npm 源的索引条目与附注标签（`v1.1.0` 现在会被 `--follow-tags` 推送）。
+
+### 1.0.0 · 2026-11-22
+
+- 首个版本：余额/赠金双模块胶囊、六种刷新时机、两级越线预警（米缸 / 空碗）、两张插画、预览与充值入口。
+
 ## 兼容性
 
 - 在 **DSH 0.2.2-rc.5**（Desktop / Windows）上开发与验证。
@@ -159,7 +180,7 @@ index.js             Host 半：校验配置并注入页面
 client.js            客户端半：轮询、判定、胶囊、预警弹窗（含内嵌插画）
 assets/              运行用的插画（透明 WebP，会被注入 client.js）
 art-source/          插画原图，仅仓库保留，不进 npm 包
-market/index.json    插件市场索引，指向具体 commit
+market/index.json    插件市场索引（「发现」用），指向 npm 上的版本
 scripts/             发版与插画注入脚本
 locale/              插件卡片与详情页的标题/描述
 docs/DETAIL.md       插件详情页文档
@@ -176,16 +197,20 @@ node --test test/decide.test.mjs      # 纯逻辑测试
 node scripts/inject-art.mjs           # 把 base64 写回 client.js
 ```
 
-**发版**：
+**发版**（顺序不能颠倒）：
 
 ```sh
-node scripts/release.mjs 1.1.0        # 加 --dry-run 只看计划
+node scripts/release.mjs 1.2.0        # 加 --dry-run 只看计划
+npm publish                           # 真正发到 npm（需要 2FA）
+npm view dsh-balance-alert@1.2.0 version   # 确认已上线
 git push --follow-tags
 ```
 
-这个脚本会做三件事：把版本号写进 `package.json` 并提交（这次提交带着代码）、把市场索引新增一条指向该提交、打上 `v1.1.0` 标签。推送后在 DSH 的「插件 → 发现」里刷新即可看到「有新版本」。
+脚本会做三件事：把版本号写进 `package.json` 并提交、在 `market/index.json` 里新增一条指向 **npm 上的同名版本**、打一个**附注标签**（`git tag -a`，`--follow-tags` 才推得上去）。
 
-之所以拆成两次提交：索引必须指向**装着代码的那个 commit**，而不是它自己所在的 commit。
+为什么先发布再推送：索引写的是「1.2.0 在 npm 上」。先推索引、后发布的话，中间那几分钟里别人点安装会装不上。
+
+> 市场条目本身（`data/plugins/<owner>__<repo>.yml`）**不需要**每次发版都改：目录每天重建时会重新读 npm 版本号。
 
 ## 许可证
 
